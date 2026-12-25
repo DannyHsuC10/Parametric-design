@@ -158,13 +158,7 @@ ENGLISH = {
     "ay 引起右側增量 m": "Right compression change due to ay (m)",
     "接地界限 g": "Contact limit (g)",
     "離地臨界": "At the lift threshold",
-    "11.3 最小半徑轉角、方向查核與 Caster": "11.3 Minimum-radius steering angle, sign check, and caster",
-    "單軌等效前輪角取已確認的正方向。方向查核以固定 Caster 比較正、負轉向角。整式的座標負號固定為 −1。":
-        "The bicycle-model equivalent front steering angle uses the established positive direction. "
-        "The sign check compares positive and negative steering angles at fixed caster. The coordinate sign factor is −1.",
-    "方向驗證 Caster deg": "Caster for sign check (deg)",
-    "轉向角 deg": "Steering angle (deg)",
-    "原式 Camber 變化 deg": "Raw camber change (deg)",
+    "11.3 最小半徑轉角與 Caster": "11.3 Minimum-radius steering angle and caster",
     "**Caster 算式有實數解，接地模型失效。** 本節 Camber 與 Caster 僅為線性外推參考。":
         "**The caster equation has a real solution, but the contact model fails.** The camber and caster values in this section "
         "are linear extrapolations for reference.",
@@ -218,8 +212,7 @@ ENGLISH = {
     "此倍率是腳力至四輪接地總煞車力的整體等效值；硬體槓桿、液壓與制動半徑仍需另行分配。":
         "This ratio relates pedal force to the total braking force at the four tire contact patches. "
         "The pedal lever, hydraulics, and effective braking radius must be sized separately.",
-    "17. Roll、Heave + Tender 與純 Heave 的前後臨界阻尼": "17. Front and rear critical damping for roll, heave with tender, and main heave",
-    "17. Roll 與純 Heave 的前後臨界阻尼": "17. Front and rear critical damping for roll and main heave",
+    "17. Roll / Heave 避震器計算": "17. Roll and heave damper calculations",
     "每軸各一支 Roll 和 Heave 阻尼器；彈簧與阻尼器共用 MR。此節採固定輪端的單自由度參考。":
         "Each axle has one roll damper and one heave damper. The springs and dampers use the same motion ratio. "
         "This section uses a single-degree-of-freedom reference with fixed wheel ends.",
@@ -233,8 +226,25 @@ ENGLISH = {
         "heave_f_k and heave_r_k store the physical main heave spring rates, which SuspensionDynamicsLab uses directly. Exported heave damping uses the sum of the two wheel displacements as its coordinate. "
         "Roll uses the damper-side coefficient. All four wheels use the same tire stiffness and per-wheel unsprung mass.",
     "車架傳力採選定的線性 Roll 剛性（N/m）。": "The chassis load-transfer model uses the selected linear roll stiffness (N/m).",
-    "18. 四種指定 Ks：前後 Ks → Kw → Kr、自然頻率、臨界阻尼與目標阻尼":
-        "18. Four Ks cases: Axle spring, wheel, and ride rates, natural frequencies, and damping",
+    "18. 單輪等效計算": "18. Single-wheel equivalent calculations",
+    "各階段以自然頻率 f 換算角頻率。上升時間 Tr 為階躍響應從 0% 首次達到目標值 100% 的時間。安定時間仍採 4τ 估算。":
+        "Each stage uses its natural frequency f to calculate angular frequency. "
+        "Rise time Tr measures how long the step response takes to first reach 100% of the target from 0%. "
+        "Settling time is estimated as 4τ.",
+    "ζ = 0 時取 θ = π/2，Tr = π/(2ωn)。振盪不衰減，τ 與 Ts 顯示為 ∞。":
+        "At ζ = 0, θ = π/2 and Tr = π/(2ωn). Oscillations persist, so τ and Ts are infinite.",
+    "ζ ≥ 1 時響應漸近目標值，Tr 為 ∞，ωd 與 Tp 不適用，超越量為 0%。":
+        "For ζ ≥ 1, the response approaches the target asymptotically. Tr is infinite, "
+        "ωd and Tp are inapplicable, and overshoot is 0%.",
+    "響應指標": "Response metric",
+    "自然角頻率 ωn (rad/s)": "Natural angular frequency ωn (rad/s)",
+    "阻尼振盪角頻率 ωd (rad/s)": "Damped angular frequency ωd (rad/s)",
+    "時間常數 τ (s)": "Time constant τ (s)",
+    "峰值時間 Tp (s)": "Peak time Tp (s)",
+    "安定時間 Ts (s)": "Settling time Ts (s)",
+    "上升時間 Tr (s)": "Rise time Tr (s)",
+    "衰減率 σ (s⁻¹)": "Decay rate σ (s⁻¹)",
+    "超越量 OS (%)": "Overshoot OS (%)",
     "Kht 為 Heave 與 Tender 的串聯值。": "Kht is the combined rate of the heave and tender springs in series.",
     "Tender 已關閉，Kh 直接使用原 Heave 主簧剛性；Heave & Roll 採 (Kh + Kroll)/2。":
         "The tender spring is disabled. Kh is the original main heave spring rate. The combined heave and roll case uses (Kh + Kroll)/2.",

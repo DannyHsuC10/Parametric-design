@@ -39,6 +39,24 @@ def _number(value, unavailable="無可用解"):
     return rendered
 
 
+def _response_metrics(frequency_hz, zeta):
+    """Single-wheel response in SI units, using the specified time estimates."""
+    omega_n = 2 * math.pi * frequency_hz
+    sigma = zeta * omega_n
+    tau = 1 / sigma if sigma else math.inf
+    if zeta < 1:
+        ratio = math.sqrt(1 - zeta**2)
+        omega_d = omega_n * ratio
+        peak = math.pi / omega_d
+        rise = (math.pi - math.acos(zeta)) / omega_d
+        overshoot = 100 * math.exp(-math.pi * zeta / ratio)
+    else:
+        omega_d = peak = None
+        rise = math.inf  # Monotonic step response approaches 100% asymptotically.
+        overshoot = 0.0
+    return omega_n, omega_d, tau, peak, 4 * tau, rise, sigma, overshoot
+
+
 def _flatten(value, prefix=""):
     if isinstance(value, dict):
         for key, child in value.items():
@@ -464,16 +482,12 @@ def _render_basics(r, s):
                 [(t["static_compression_m"], t["left_compression_change_m"], t["right_compression_change_m"],
                   t["ay_contact_limit_g"], t["at_lift_boundary"])])
 
-    r.heading("11.3 最小半徑轉角、方向查核與 Caster")
+    r.heading("11.3 最小半徑轉角與 Caster")
     caster = s["caster"]
     delta = math.radians(p["steering_angle_deg"])
     r.eq(r"R=\frac{L}{\tan\delta},\quad \delta_{\max}=\arctan\left(\frac{L}{R_{\min}}\right)",
          r"\delta_{\max}=\arctan\left(\frac{@L@}{@R@}\right)=@rad@\ \mathrm{rad}=@deg@^\circ",
          L=p["L"], R=p["min_turn_radius_m"], rad=delta, deg=p["steering_angle_deg"])
-    r.text("單軌等效前輪角取已確認的正方向。方向查核以固定 Caster 比較正、負轉向角。整式的座標負號固定為 −1。")
-    r.table(["方向驗證 Caster deg", "轉向角 deg", "原式 Camber 變化 deg"],
-            [(item["caster_deg"], item["steering_angle_deg"], item["raw_camber_change_deg"])
-             for item in s["steering_checks"]])
     front = s["fvsa"]["前軸"]
     tilt = s["lateral_tire_roll"]["前軸"]
     r.eq(r"\gamma_b=\phi_{\mathrm{roll}}+\phi_{\mathrm{tire}}-\Delta\gamma_{\mathrm{FVSA}}",
@@ -664,8 +678,7 @@ def _render_loads(r, s):
 def _render_modes(r, s):
     p = s["parameters"]
     d = s["damping"]
-    r.heading("17. Roll、Heave + Tender 與純 Heave 的前後臨界阻尼" if p["use_tender"]
-              else "17. Roll 與純 Heave 的前後臨界阻尼")
+    r.heading("17. Roll / Heave 避震器計算")
     r.text("每軸各一支 Roll 和 Heave 阻尼器；彈簧與阻尼器共用 MR。此節採固定輪端的單自由度參考。")
     r.eq(r"c_{\mathrm{crit}}=2\sqrt{km},\quad \zeta=\frac{c}{c_{\mathrm{crit}}},\quad c=\zeta c_{\mathrm{crit}}",
          r"\zeta_{\mathrm{target}}=@zeta@", zeta=p["zeta"])
@@ -734,7 +747,7 @@ def _render_modes(r, s):
          k=frame["k_frame"])
     r.text("車架傳力採選定的線性 Roll 剛性（N/m）。")
 
-    r.heading("18. 四種指定 Ks：前後 Ks → Kw → Kr、自然頻率、臨界阻尼與目標阻尼")
+    r.heading("18. 單輪等效計算")
     heave_symbol = r"K_{ht}" if p["use_tender"] else r"K_h"
     r.eq((r"K_s^{(1)}=\frac{K_{ht}+K_{\mathrm{roll}}}{2},\quad K_s^{(2)}=K_{ht},\quad{}"
           r"K_s^{(3)}=K_{\mathrm{roll}},\quad K_s^{(4)}=K_{\mathrm{heaveonly}}")
@@ -750,6 +763,19 @@ def _render_modes(r, s):
     zeta = p["zeta"]
     r.eq(r"c_{\mathrm{target},j}=\zeta c_j,\quad j\in\{Ks,Kw,Kr\}",
          r"\zeta=@zeta@", zeta=zeta)
+    r.text("各階段以自然頻率 f 換算角頻率。上升時間 Tr 為階躍響應從 0% 首次達到目標值 100% 的時間。安定時間仍採 4τ 估算。")
+    r.eq(r"\omega_n=2\pi f,\quad \omega_d=\omega_n\sqrt{1-\zeta^2},\quad "
+         r"\tau=\frac{1}{\zeta\omega_n},\quad T_p=\frac{\pi}{\omega_d}")
+    r.eq(r"\theta=\tan^{-1}\left(\frac{\sqrt{1-\zeta^2}}{\zeta}\right)=\cos^{-1}(\zeta),\quad 0<\zeta<1")
+    r.eq(r"\boxed{T_r=\frac{\pi-\theta}{\omega_d}}")
+    r.eq(r"T_s=4\tau,\quad \sigma=\frac{1}{\tau},\quad "
+         r"\%OS=100\exp\left(-\frac{\zeta\pi}{\sqrt{1-\zeta^2}}\right)\%")
+    if zeta == 0:
+        r.text("ζ = 0 時取 θ = π/2，Tr = π/(2ωn)。振盪不衰減，τ 與 Ts 顯示為 ∞。")
+    elif zeta >= 1:
+        r.text("ζ ≥ 1 時響應漸近目標值，Tr 為 ∞，ωd 與 Tp 不適用，超越量為 0%。")
+    metrics = ("自然角頻率 ωn (rad/s)", "阻尼振盪角頻率 ωd (rad/s)", "時間常數 τ (s)",
+               "峰值時間 Tp (s)", "安定時間 Ts (s)", "上升時間 Tr (s)", "衰減率 σ (s⁻¹)", "超越量 OS (%)")
     heave_label = "Kht" if p["use_tender"] else "Kheave"
     cases = (("combined_average", f"({heave_label} + Kroll)/2"), ("heave_with_tender", heave_label),
              ("roll", "Kroll"), ("heave_only", "Kheaveonly"))
@@ -787,6 +813,8 @@ def _render_modes(r, s):
                      K=stiffness, m=mass, f=x[f"frequency_{stage}_Hz"], c=critical)
                 r.eq(rf"c_{{\mathrm{{target}},{stage}}}=\zeta c_{{{stage}}}"
                      rf"={_number(zeta)}\cdot {_number(critical)}={_number(zeta * critical)}\ \mathrm{{N\,s/m}}")
+            responses = [_response_metrics(x[f"frequency_{stage}_Hz"], zeta) for stage in ("Ks", "Kw", "Kr")]
+            r.table(["響應指標", "Ks", "Kw", "Kr"], zip(metrics, *responses))
             critical_kr = x["critical_damping_Kr_Ns_per_m"]
             summary.append((label, case_label, ks, kw, kr, x["frequency_Kr_Hz"], critical_kr, zeta * critical_kr))
     r.table(["軸別", "案例", "Ks N/m", "Kw N/m", "Kr N/m", "fKr Hz",
